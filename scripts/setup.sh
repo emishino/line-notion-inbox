@@ -118,7 +118,8 @@ cat <<'EOF'
   LINE Developers →「Messaging API設定」で:
    1. Webhook URL に上の URL を貼って「更新」→「検証」で成功を見る
    2.「Webhookの利用」と「Webhookの再送」をオン
-   3.「応答メッセージ」をオフ（LINE Official Account Manager の応答設定）
+   3.「応答メッセージ」（定型文の自動応答）をオフ（LINE Official Account Manager の応答設定）
+      オフにしても、保存に失敗したときの知らせは届きます
 
   そのあとスマホから、URL を1つ含むメモと画像を1枚送ってください。
   返信は来ません（成功したときは黙っている）。Notion に2件入っていれば完了です。
