@@ -1,0 +1,5 @@
+# ローカルで wrangler dev するときだけ .dev.vars にコピーして値を入れる（.dev.vars は git に入れない）
+LINE_CHANNEL_SECRET=
+LINE_CHANNEL_ACCESS_TOKEN=
+LINE_ALLOWED_USER_ID=
+NOTION_TOKEN=

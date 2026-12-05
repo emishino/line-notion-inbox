@@ -1,0 +1,19 @@
+{
+  // LINE → Notion の受信箱。scripts/setup.sh がこのファイルから wrangler.jsonc を作る
+  // 秘密は `wrangler secret put` で入れる（このファイルにも wrangler.jsonc にも書かない）
+  // 秘密: LINE_CHANNEL_SECRET / LINE_CHANNEL_ACCESS_TOKEN / LINE_ALLOWED_USER_ID / NOTION_TOKEN
+  "name": "line-notion-inbox",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "vars": {
+    // Notion の受信箱データベースの ID（秘密ではない）
+    "NOTION_DATABASE_ID": "__NOTION_DATABASE_ID__"
+  },
+  // Notion に入れられなかったメモを預けておく場所（14日で消える）
+  "kv_namespaces": [{ "binding": "PENDING", "id": "__KV_NAMESPACE_ID__" }],
+  // 預けた分を30分ごとにやり直す
+  "triggers": { "crons": ["*/30 * * * *"] },
+  // ログはエラーの種類だけ出す（メッセージの中身は出さない）
+  "observability": { "enabled": true }
+}

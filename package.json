@@ -1,0 +1,31 @@
+{
+  "name": "line-notion-inbox",
+  "version": "0.1.0",
+  "description": "LINE に送ったメモとリンク先の本文を Notion に貯め、あとで AI に読ませて整理するための Cloudflare Worker",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "tsc --noEmit && vitest run",
+    "setup": "./scripts/setup.sh"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.6.0",
+    "vitest": "^3.2.0",
+    "wrangler": "^4.50.0"
+  },
+  "license": "MIT",
+  "keywords": [
+    "line",
+    "notion",
+    "cloudflare-workers",
+    "inbox",
+    "ai"
+  ]
+}
