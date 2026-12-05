@@ -95,7 +95,6 @@ export function titleOf(text: string, links: LinkInfo[]): string {
   return `${who}${head}`.slice(0, 100);
 }
 
-const MAX_UPLOAD = 5 * 1024 * 1024; // Notion 無料プランの1ファイル上限
 const SAVED_TYPES = new Set(["text", "location", "image", "file", "video", "audio"]);
 
 /** 受信箱に入れる内容を作る。保存しないもの（スタンプなど）は null。添付が取れなければ例外（あとでやり直す） */
@@ -128,7 +127,7 @@ export async function toEntry(ev: LineEvent, env: Env, budget = new Budget()): P
         return entry;
       }
       const content = await getContent(env.LINE_CHANNEL_ACCESS_TOKEN, m.id, budget.take);
-      if (content.body.byteLength > MAX_UPLOAD) {
+      if (content.tooLarge) {
         entry.text = "（5MB を超えたので、ファイルは保存していません）";
         return entry;
       }

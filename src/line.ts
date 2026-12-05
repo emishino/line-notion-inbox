@@ -61,7 +61,8 @@ async function send(token: string, kind: "reply" | "push", body: unknown, budget
   }
 }
 
-export type LineContent = { body: ArrayBuffer; contentType: string };
+const MAX_UPLOAD = 5 * 1024 * 1024; // Notion 無料プランの1ファイル上限
+export type LineContent = { tooLarge: true } | { tooLarge: false; body: ArrayBuffer; contentType: string };
 
 /** 画像・ファイルの中身を取る。LINE 側は一定期間で消すので、受け取ったらすぐ呼ぶ */
 export async function getContent(token: string, messageId: string, budget?: Take): Promise<LineContent> {
@@ -69,8 +70,35 @@ export async function getContent(token: string, messageId: string, budget?: Take
     headers: { Authorization: `Bearer ${token}` },
   }, { budget });
   if (!res.ok) throw new Error(`line content ${res.status}`);
+  // Content-Length が無い場合や実際のサイズと違う場合も、読み込み中に上限を確認する。
+  const reader = res.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  if (reader) {
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength > MAX_UPLOAD - size) {
+          await reader.cancel().catch(() => {});
+          return { tooLarge: true };
+        }
+        chunks.push(value);
+        size += value.byteLength;
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   return {
-    body: await res.arrayBuffer(),
+    tooLarge: false,
+    body: body.buffer,
     contentType: res.headers.get("content-type") ?? "application/octet-stream",
   };
 }

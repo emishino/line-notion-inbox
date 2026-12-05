@@ -293,6 +293,44 @@ describe("保存", () => {
     expect(page.properties.種類.select.name).toBe("画像");
   });
 
+  it("5MB ちょうどのファイルは添付として保存する", async () => {
+    const calls = mockFetch((url) => {
+      if (url.includes("api-data.line.me")) return new Response(new Uint8Array(5 * 1024 * 1024));
+      if (url.endsWith("/file_uploads")) return json({ id: "fu1" });
+      return notionOk(url);
+    });
+    await handleEvent(textEvent({ message: { id: "m9", type: "file", fileName: "a.bin" } }), makeEnv());
+    const page = calls.find((x) => x.url.endsWith("/pages"))?.body as any;
+    expect(page.properties.添付.files[0].file_upload.id).toBe("fu1");
+  });
+
+  it("5MB を超えたら読み込みを中断し、添付なしのメモだけ保存する", async () => {
+    let cancelled = false;
+    let reads = 0;
+    const calls = mockFetch((url) => {
+      if (url.includes("api-data.line.me")) {
+        return new Response(new ReadableStream<Uint8Array>({
+          pull(controller) {
+            reads++;
+            if (reads > 2) throw new Error("上限を超えた後も読み続けた");
+            controller.enqueue(new Uint8Array(reads === 1 ? 5 * 1024 * 1024 : 1));
+          },
+          cancel() { cancelled = true; },
+        }, { highWaterMark: 0 }));
+      }
+      return notionOk(url);
+    });
+    const env = makeEnv();
+    await handleEvent(textEvent({ message: { id: "m9", type: "file", fileName: "a.bin" } }), env);
+    expect(cancelled).toBe(true);
+    expect(reads).toBe(2);
+    expect(calls.some((x) => x.url.includes("/file_uploads"))).toBe(false);
+    const page = calls.find((x) => x.url.endsWith("/pages"))?.body as any;
+    expect(page.properties.添付).toBeUndefined();
+    expect(page.children[0].paragraph.rich_text[0].text.content).toContain("5MB を超えた");
+    expect(env.kv.m.has("pending:ev1")).toBe(false);
+  });
+
   it("画像が取れなければ、空のまま保存せず預ける", async () => {
     const calls = mockFetch((url) => (url.includes("api-data.line.me") ? json({}, 500) : notionOk(url)));
     const env = makeEnv();
